@@ -1,0 +1,2366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>人脸识别系统</title>
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #2980b9;
+            --success-color: #2ecc71;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+            --light-color: #ecf0f1;
+            --dark-color: #2c3e50;
+            --gray-color: #95a5a6;
+        }
+
+        .exit-btn {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background: var(--danger-color);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            z-index: 1001;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        .exit-btn:hover {
+            background: #c0392b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 20px 0;
+            border-radius: 8px 8px 0 0;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .status {
+            display: flex;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            background-color: var(--success-color);
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: var(--dark-color);
+            border-bottom: 2px solid var(--light-color);
+            padding-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-tabs {
+            display: flex;
+            border-bottom: 1px solid #eee;
+            margin-bottom: 15px;
+        }
+
+        .tab {
+            padding: 8px 16px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+        }
+
+        .tab.active {
+            border-bottom-color: var(--primary-color);
+            color: var(--primary-color);
+            font-weight: 500;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .video-container {
+            position: relative;
+            width: 100%;
+            background: var(--dark-color);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        #video,
+        #real-time-video {
+            width: 100%;
+            display: block;
+            border-radius: 8px;
+        }
+
+        .capture-btn {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .capture-btn:hover {
+            background: var(--secondary-color);
+            transform: translateX(-50%) scale(1.05);
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .threshold-control {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .threshold-value {
+            font-weight: bold;
+            color: var(--primary-color);
+            text-align: center;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: linear-gradient(to right, var(--danger-color), var(--warning-color), var(--success-color));
+            outline: none;
+            border-radius: 4px;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--secondary-color);
+        }
+
+        .btn-success {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #27ae60;
+        }
+
+        .btn-warning {
+            background: var(--warning-color);
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background: #e67e22;
+        }
+
+        .btn-danger {
+            background: var(--danger-color);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+
+        .btn-sm {
+            padding: 5px 8px;
+            font-size: 12px;
+        }
+
+        .result-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .result-image {
+            width: 100%;
+            border-radius: 8px;
+            overflow: hidden;
+            max-height: 300px;
+        }
+
+        .result-image img {
+            width: 100%;
+            display: block;
+            max-height: 300px;
+            object-fit: contain;
+        }
+
+        .result-details {
+            background: var(--light-color);
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .result-item:last-child {
+            border-bottom: none;
+        }
+
+        .confidence-bar {
+            height: 8px;
+            background: #ddd;
+            border-radius: 4px;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+
+        .confidence-level {
+            height: 100%;
+            background: linear-gradient(to right, var(--danger-color), var(--warning-color), var(--success-color));
+            border-radius: 4px;
+        }
+
+        .person-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .person-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            align-items: center;
+        }
+
+        .person-item:last-child {
+            border-bottom: none;
+        }
+
+        .person-name {
+            font-weight: 500;
+        }
+
+        .no-persons {
+            text-align: center;
+            color: var(--gray-color);
+            padding: 20px;
+        }
+
+        .alert {
+            padding: 12px 15px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, .3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .upload-area {
+            border: 2px dashed var(--gray-color);
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .upload-area:hover,
+        .upload-area.highlight {
+            border-color: var(--primary-color);
+            background-color: rgba(52, 152, 219, 0.05);
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            color: var(--gray-color);
+            margin-bottom: 10px;
+        }
+
+        .batch-training {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .batch-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .batch-images {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .batch-image {
+            position: relative;
+            border-radius: 4px;
+            overflow: hidden;
+            height: 100px;
+        }
+
+        .batch-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .batch-image-remove {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: rgba(231, 76, 60, 0.8);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .real-time-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .real-time-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .face-box {
+            position: absolute;
+            border: 2px solid var(--success-color);
+            background: rgba(46, 204, 113, 0.1);
+            border-radius: 4px;
+            z-index: 10;
+        }
+
+        .face-label {
+            position: absolute;
+            top: -25px;
+            left: -2px;
+            background: var(--success-color);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            white-space: nowrap;
+            font-weight: bold;
+        }
+
+
+        .face-label {
+
+            position: absolute;
+
+            background: var(--success-color);
+
+            color: white;
+
+            padding: 2px 6px;
+
+            border-radius: 4px;
+
+            font-size: 12px;
+
+            font-weight: bold;
+
+            transform: translateY(-100%);
+
+        }
+
+
+
+        .modal {
+
+            display: none;
+
+            position: fixed;
+
+            top: 0;
+
+            left: 0;
+
+            width: 100%;
+
+            height: 100%;
+
+            background: rgba(0, 0, 0, 0.5);
+
+            z-index: 1000;
+
+            align-items: center;
+
+            justify-content: center;
+
+        }
+
+
+
+        .modal-content {
+
+            background: white;
+
+            border-radius: 8px;
+
+            padding: 20px;
+
+            width: 400px;
+
+            max-width: 90%;
+
+        }
+
+
+
+        .modal-title {
+
+            font-size: 18px;
+
+            font-weight: 600;
+
+            margin-bottom: 15px;
+
+        }
+
+
+
+        .form-group {
+
+            margin-bottom: 15px;
+
+        }
+
+
+
+        .form-group label {
+
+            display: block;
+
+            margin-bottom: 5px;
+
+            font-weight: 500;
+
+        }
+
+
+
+        .form-group input {
+
+            width: 100%;
+
+            padding: 10px;
+
+            border: 1px solid #ddd;
+
+            border-radius: 4px;
+
+        }
+
+
+
+        .modal-actions {
+
+            display: flex;
+
+            justify-content: flex-end;
+
+            gap: 10px;
+
+            margin-top: 20px;
+
+        }
+
+
+
+        footer {
+
+            text-align: center;
+
+            margin-top: 30px;
+
+            color: var(--gray-color);
+
+            font-size: 14px;
+
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <button class="exit-btn" id="exit-btn">&times;</button>
+
+    <div class="container">
+
+        <header>
+
+            <div class="header-content">
+
+                <div class="logo">人脸识别系统</div>
+
+                <div class="status">
+
+                    <div class="status-dot"></div>
+
+                    <span id="status-text">系统就绪</span>
+
+                </div>
+
+            </div>
+
+        </header>
+
+
+
+        <div class="alert alert-success" id="success-alert"></div>
+
+        <div class="alert alert-error" id="error-alert"></div>
+
+
+
+        <div class="main-content">
+
+            <div class="left-panel">
+
+                <div class="card">
+
+                    <h2 class="card-title">识别模式</h2>
+
+                    <div class="card-tabs">
+
+                        <div class="tab active" data-tab="camera">摄像头识别</div>
+
+                        <div class="tab" data-tab="upload">上传图片识别</div>
+
+                        <div class="tab" data-tab="realtime">实时识别</div>
+
+                    </div>
+
+
+
+                    <div class="tab-content active" id="camera-tab">
+
+                        <div class="video-container">
+
+                            <video id="video" autoplay playsinline></video>
+
+                            <button class="capture-btn" id="capture-btn">📷</button>
+
+                        </div>
+
+
+
+                        <div class="controls">
+
+                            <div class="threshold-control">
+
+                                <label>置信度阈值: <span id="threshold-value" class="threshold-value">25%</span></label>
+
+                                <input type="range" id="confidence-threshold" min="0" max="100" value="25">
+
+                            </div>
+
+
+
+                            <button class="btn btn-primary" id="recognize-btn">识别面部</button>
+
+                            <button class="btn btn-success" id="register-btn">注册新面部</button>
+
+                        </div>
+
+                    </div>
+
+
+
+                    <div class="tab-content" id="upload-tab">
+
+                        <div class="upload-area" id="upload-area">
+
+                            <div class="upload-icon">📁</div>
+
+                            <p>点击或拖拽图片到这里上传</p>
+
+                            <p class="small">支持 JPG, PNG 格式</p>
+
+                        </div>
+
+                        <input type="file" id="file-input" accept="image/*" multiple style="display: none;">
+
+
+
+                        <div class="controls">
+
+                            <div class="threshold-control">
+
+                                <label>置信度阈值: <span id="upload-threshold-value"
+                                        class="threshold-value">25%</span></label>
+
+                                <input type="range" id="upload-confidence-threshold" min="0" max="100" value="25">
+
+                            </div>
+
+
+
+                            <button class="btn btn-primary" id="upload-recognize-btn">识别上传图片</button>
+
+                        </div>
+
+                    </div>
+
+
+
+                    <div class="tab-content" id="realtime-tab">
+
+                        <div class="video-container">
+
+                            <video id="real-time-video" autoplay playsinline></video>
+
+                            <div class="real-time-overlay" id="real-time-overlay"></div>
+
+                        </div>
+
+
+
+                        <div class="real-time-controls">
+
+                            <div class="threshold-control">
+
+                                <label>置信度阈值: <span id="realtime-threshold-value"
+                                        class="threshold-value">25%</span></label>
+
+                                <input type="range" id="realtime-confidence-threshold" min="0" max="100" value="25">
+
+                            </div>
+
+
+
+                            <button class="btn btn-primary" id="start-realtime-btn">开始实时识别</button>
+
+                            <button class="btn btn-danger" id="stop-realtime-btn" disabled>停止识别</button>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+
+                <div class="card">
+
+                    <h2 class="card-title">批量训练</h2>
+
+                    <div class="batch-training">
+
+                        <div class="batch-controls">
+
+                            <input type="text" id="batch-name" placeholder="输入人员姓名" class="btn">
+
+                            <button class="btn btn-success" id="start-batch-btn">开始批量拍照</button>
+
+                            <button class="btn btn-warning" id="stop-batch-btn" disabled>停止拍照</button>
+
+                        </div>
+
+
+
+                        <div class="batch-images" id="batch-images">
+
+                            <!-- 批量拍摄的图片将在这里显示 -->
+
+                        </div>
+
+
+
+                        <button class="btn btn-primary" id="train-batch-btn" disabled>训练这批图片</button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+
+            <div class="right-panel">
+
+                <div class="card">
+
+                    <h2 class="card-title">识别结果</h2>
+
+                    <div class="result-container">
+
+                        <div class="result-image">
+
+                            <img id="result-image"
+                                src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw=="
+                                alt="识别结果">
+
+                        </div>
+
+
+
+                        <div class="result-details">
+
+                            <div class="result-item">
+
+                                <span>状态:</span>
+
+                                <span id="result-status">等待识别</span>
+
+                            </div>
+
+                            <div class="result-item">
+
+                                <span>识别数量:</span>
+
+                                <span id="result-count">0</span>
+
+                            </div>
+
+                            <div class="result-item">
+
+                                <span>使用阈值:</span>
+
+                                <span id="result-threshold">25%</span>
+
+                            </div>
+
+
+
+                            <div id="face-results">
+
+                                <!-- 识别结果将在这里动态生成 -->
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+
+                <div class="card">
+
+                    <h2 class="card-title">
+                        <span>已注册人员</span>
+                        <a href="edit.html" class="btn btn-primary btn-sm">管理人员</a>
+                    </h2>
+
+                    <div class="person-list" id="person-list">
+
+                        <div class="no-persons">加载中...</div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- 注册模态框 -->
+
+    <div class="modal" id="register-modal">
+
+        <div class="modal-content">
+
+            <h3 class="modal-title">注册新面部</h3>
+
+            <div class="form-group">
+
+                <label for="new-person-name">姓名</label>
+
+                <input type="text" id="new-person-name" placeholder="输入姓名">
+
+            </div>
+
+            <div class="modal-actions">
+
+                <button class="btn" id="cancel-register">取消</button>
+
+                <button class="btn btn-primary" id="confirm-register">确认注册</button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <script>
+
+        document.addEventListener('DOMContentLoaded', function () {
+
+            // --- API Configuration ---
+
+            const API_BASE = 'http://127.0.0.1:5000';
+
+
+
+            // DOM元素引用
+
+            const video = document.getElementById('video');
+
+            const realTimeVideo = document.getElementById('real-time-video');
+
+            const captureBtn = document.getElementById('capture-btn');
+
+            const recognizeBtn = document.getElementById('recognize-btn');
+
+            const registerBtn = document.getElementById('register-btn');
+
+            const confidenceThreshold = document.getElementById('confidence-threshold');
+
+            const thresholdValue = document.getElementById('threshold-value');
+
+            const resultImage = document.getElementById('result-image');
+
+            const resultStatus = document.getElementById('result-status');
+
+            const resultCount = document.getElementById('result-count');
+
+            const resultThreshold = document.getElementById('result-threshold');
+
+            const faceResults = document.getElementById('face-results');
+
+            const personList = document.getElementById('person-list');
+
+            const statusText = document.getElementById('status-text');
+
+            const successAlert = document.getElementById('success-alert');
+
+            const errorAlert = document.getElementById('error-alert');
+
+            const tabs = document.querySelectorAll('.tab');
+
+            const tabContents = document.querySelectorAll('.tab-content');
+
+            const uploadArea = document.getElementById('upload-area');
+
+            const fileInput = document.getElementById('file-input');
+
+            const uploadRecognizeBtn = document.getElementById('upload-recognize-btn');
+
+            const uploadConfidenceThreshold = document.getElementById('upload-confidence-threshold');
+
+            const uploadThresholdValue = document.getElementById('upload-threshold-value');
+
+            const startRealtimeBtn = document.getElementById('start-realtime-btn');
+
+            const stopRealtimeBtn = document.getElementById('stop-realtime-btn');
+
+            const realtimeConfidenceThreshold = document.getElementById('realtime-confidence-threshold');
+
+            const realtimeThresholdValue = document.getElementById('realtime-threshold-value');
+
+            const realTimeOverlay = document.getElementById('real-time-overlay');
+
+            const batchName = document.getElementById('batch-name');
+
+            const startBatchBtn = document.getElementById('start-batch-btn');
+
+            const stopBatchBtn = document.getElementById('stop-batch-btn');
+
+            const batchImages = document.getElementById('batch-images');
+
+            const trainBatchBtn = document.getElementById('train-batch-btn');
+
+            const registerModal = document.getElementById('register-modal');
+
+            const newPersonNameInput = document.getElementById('new-person-name');
+
+            const cancelRegisterBtn = document.getElementById('cancel-register');
+
+            const confirmRegisterBtn = document.getElementById('confirm-register');
+            const exitBtn = document.getElementById('exit-btn');
+
+
+
+            let currentImageData = null;
+
+            let stream = null;
+
+            let realTimeStream = null;
+
+            let realTimeRecognitionRunning = false;
+
+            let batchInterval = null;
+
+            let batchImageData = [];
+
+
+
+            // 初始化摄像头
+
+            async function initCamera() {
+
+                try {
+
+                    stream = await navigator.mediaDevices.getUserMedia({
+
+                        video: { width: 640, height: 480 }
+
+                    });
+
+                    video.srcObject = stream;
+
+                    statusText.textContent = "摄像头就绪";
+
+                } catch (err) {
+
+                    console.error('摄像头访问错误:', err);
+
+                    statusText.textContent = "摄像头访问失败";
+
+                    showError('无法访问摄像头: ' + err.message);
+
+                }
+
+            }
+
+
+
+            // 初始化实时识别摄像头
+
+            async function initRealTimeCamera() {
+
+                try {
+
+                    realTimeStream = await navigator.mediaDevices.getUserMedia({
+
+                        video: { width: 640, height: 480 }
+
+                    });
+
+                    realTimeVideo.srcObject = realTimeStream;
+
+                    return true;
+
+                } catch (err) {
+
+                    console.error('实时识别摄像头访问错误:', err);
+
+                    showError('无法访问实时识别摄像头: ' + err.message);
+
+                    return false;
+
+                }
+
+            }
+
+
+
+            // 捕获图像
+
+            function captureImage(videoElement) {
+
+                const canvas = document.createElement('canvas');
+
+                canvas.width = videoElement.videoWidth;
+
+                canvas.height = videoElement.videoHeight;
+
+                const ctx = canvas.getContext('2d');
+
+                ctx.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
+
+
+
+                return canvas.toDataURL('image/jpeg');
+
+            }
+
+
+
+            // 显示成功消息
+
+            function showSuccess(message) {
+
+                successAlert.textContent = message;
+
+                successAlert.style.display = 'block';
+
+                errorAlert.style.display = 'none';
+
+
+
+                setTimeout(() => {
+
+                    successAlert.style.display = 'none';
+
+                }, 3000);
+
+            }
+
+
+
+            // 显示错误消息
+
+            function showError(message) {
+
+                errorAlert.textContent = message;
+
+                errorAlert.style.display = 'block';
+
+                successAlert.style.display = 'none';
+
+
+
+                setTimeout(() => {
+
+                    errorAlert.style.display = 'none';
+
+                }, 5000);
+
+            }
+
+
+
+            // 设置按钮加载状态
+
+            function setButtonLoading(button, isLoading) {
+
+                if (isLoading) {
+
+                    button.disabled = true;
+
+                    button.innerHTML = '<span class="loading"></span> 处理中...';
+
+                } else {
+
+                    button.disabled = false;
+
+                    button.innerHTML = button.getAttribute('data-original-text') || button.textContent;
+
+                }
+
+            }
+
+
+
+            // 发送识别请求
+
+            async function recognizeFace(imageData, threshold, isRealTime = false) {
+                if (!isRealTime) {
+                    setButtonLoading(recognizeBtn, true);
+                }
+
+                if (!isRealTime) {
+
+                    resultStatus.textContent = "识别中...";
+
+                }
+
+
+
+                try {
+
+                    const response = await fetch(`${API_BASE}/recognize`, {
+
+                        method: 'POST',
+
+                        headers: {
+
+                            'Content-Type': 'application/json',
+
+                        },
+
+                        body: JSON.stringify({
+
+                            image_data: imageData,
+
+                            confidence_threshold: parseInt(threshold)
+
+                        })
+
+                    });
+
+
+
+                    const data = await response.json();
+
+
+
+                    if (data.error) {
+
+                        if (!isRealTime) {
+
+                            showError('识别错误: ' + data.error);
+
+                            resultStatus.textContent = "识别失败";
+
+                        }
+
+                    } else {
+
+                        if (isRealTime) {
+
+                            displayRealTimeResults(data.faces);
+
+                        } else {
+
+                            displayRecognitionResults(data.faces, threshold);
+
+                            resultStatus.textContent = "识别完成";
+
+                            resultCount.textContent = data.faces.length;
+
+                        }
+
+                    }
+
+                } catch (error) {
+
+                    console.error('识别请求错误:', error);
+
+                    if (!isRealTime) {
+
+                        showError('识别请求失败: ' + error.message);
+
+                        resultStatus.textContent = "识别失败";
+
+                    }
+
+                } finally {
+
+                    if (!isRealTime) {
+
+                        setButtonLoading(recognizeBtn, false);
+
+                    }
+
+                }
+
+
+
+                return data.faces || [];
+
+            }
+
+
+
+            // 显示识别结果
+
+            function displayRecognitionResults(faces, threshold) {
+
+                faceResults.innerHTML = '';
+
+
+
+                if (faces.length === 0) {
+
+                    faceResults.innerHTML = `
+        
+                                <div class="result-item">
+        
+                                    <span>未识别到人脸或置信度低于阈值 (${threshold}%)</span>
+        
+                                </div>
+        
+                            `;
+
+                    return;
+
+                }
+
+
+
+                faces.forEach(face => {
+
+                    const confidencePercent = face.confidence.toFixed(1);
+
+                    const confidenceWidth = Math.min(100, Math.max(0, face.confidence));
+
+
+
+                    const faceElement = document.createElement('div');
+
+                    faceElement.className = 'result-item';
+
+                    if (face.name === "未识别") {
+                        faceElement.innerHTML = `
+                                    <div>
+                                        <strong>未识别</strong>
+                                        <div>置信度: N/A</div>
+                                    </div>
+                                `;
+                    } else {
+                        faceElement.innerHTML = `
+                                    <div>
+                                        <strong>${face.name}</strong>
+                                        <div>置信度: ${confidencePercent}%</div>
+                                        <div class="confidence-bar">
+                                            <div class="confidence-level" style="width: ${confidenceWidth}%"></div>
+                                        </div>
+                                    </div>
+                                `;
+                    }
+
+
+                    faceResults.appendChild(faceElement);
+
+                });
+
+            }
+
+
+
+            // 显示实时识别结果
+
+            function displayRealTimeResults(faces) {
+                realTimeOverlay.innerHTML = '';
+                const video = realTimeVideo;
+
+                if (video.videoWidth === 0 || video.videoHeight === 0) {
+                    return; // Video not ready yet, so we can't scale
+                }
+
+                const scaleX = video.clientWidth / video.videoWidth;
+                const scaleY = video.clientHeight / video.videoHeight;
+
+                faces.forEach(face => {
+                    if (face.location) {
+                        const [x, y, w, h] = face.location;
+                        const scaledX = x * scaleX;
+                        const scaledY = y * scaleY;
+                        const scaledW = w * scaleX;
+                        const scaledH = h * scaleY;
+
+                        const faceBox = document.createElement('div');
+                        faceBox.className = 'face-box';
+                        faceBox.style.left = `${scaledX}px`;
+                        faceBox.style.top = `${scaledY}px`;
+                        faceBox.style.width = `${scaledW}px`;
+                        faceBox.style.height = `${scaledH}px`;
+
+                        const faceLabel = document.createElement('div');
+                        faceLabel.className = 'face-label';
+
+                        if (face.name === "未识别") {
+                            faceBox.style.borderColor = 'var(--danger-color)';
+                            faceBox.style.background = 'rgba(231, 76, 60, 0.1)';
+                            faceLabel.style.background = 'var(--danger-color)';
+                            faceLabel.textContent = '未识别';
+                        } else {
+                            const confidencePercent = face.confidence.toFixed(1);
+                            faceLabel.textContent = `${face.name} (${confidencePercent}%)`;
+                        }
+
+                        faceLabel.style.left = `${scaledX}px`;
+                        faceLabel.style.top = `${scaledY}px`;
+
+                        realTimeOverlay.appendChild(faceBox);
+                        realTimeOverlay.appendChild(faceLabel);
+                    }
+                });
+            }
+
+
+
+            // 注册新面部
+
+            async function registerFace(imageData, name) {
+
+                setButtonLoading(registerBtn, true);
+
+
+
+                try {
+
+                    const formData = new FormData();
+
+                    formData.append('name', name);
+
+                    formData.append('image_data', imageData);
+
+
+
+                    const response = await fetch(`${API_BASE}/update_db`, {
+
+                        method: 'POST',
+
+                        body: formData
+
+                    });
+
+
+
+                    const data = await response.json();
+
+
+
+                    if (data.error) {
+
+                        showError('注册错误: ' + data.error);
+
+                    } else {
+
+                        showSuccess('成功注册: ' + name);
+
+                        loadRegisteredPersons();
+
+                    }
+
+                } catch (error) {
+
+                    console.error('注册请求错误:', error);
+
+                    showError('注册请求失败: ' + error.message);
+
+                } finally {
+
+                    setButtonLoading(registerBtn, false);
+
+                }
+
+            }
+
+
+
+            // 批量训练
+
+            async function trainBatch(images, name) {
+
+                setButtonLoading(trainBatchBtn, true);
+
+
+
+                try {
+
+                    let successCount = 0;
+
+                    for (const imageData of images) {
+
+                        const formData = new FormData();
+
+                        formData.append('name', name);
+
+                        formData.append('image_data', imageData);
+
+
+
+                        const response = await fetch(`${API_BASE}/update_db`, {
+
+                            method: 'POST',
+
+                            body: formData
+
+                        });
+
+
+
+                        const data = await response.json();
+
+
+
+                        if (!data.error) {
+
+                            successCount++;
+
+                        }
+
+                    }
+
+
+
+                    if (successCount > 0) {
+
+                        showSuccess(`成功注册 ${successCount}/${images.length} 张图片给 ${name}`);
+
+                        loadRegisteredPersons();
+
+                    } else {
+
+                        showError('批量注册失败');
+
+                    }
+
+                } catch (error) {
+
+                    console.error('批量注册请求错误:', error);
+
+                    showError('批量注册请求失败: ' + error.message);
+
+                } finally {
+
+                    setButtonLoading(trainBatchBtn, false);
+
+                }
+
+            }
+
+
+
+            // 加载已注册人员列表
+
+            async function loadRegisteredPersons() {
+
+                try {
+
+                    const response = await fetch(`${API_BASE}/list_persons`);
+
+                    const data = await response.json();
+
+
+
+                    if (data.error) {
+
+                        personList.innerHTML = `<div class="no-persons">加载失败: ${data.error}</div>`;
+
+                        return;
+
+                    }
+
+
+
+                    if (data.persons.length === 0) {
+
+                        personList.innerHTML = '<div class="no-persons">暂无注册人员</div>';
+
+                        return;
+
+                    }
+
+
+
+                    personList.innerHTML = '';
+
+                    data.persons.forEach(person => {
+
+                        const personElement = document.createElement('div');
+
+                        personElement.className = 'person-item';
+
+                        personElement.innerHTML = `
+        
+                                    <span class="person-name">${person}</span>
+        
+                                `;
+
+                        personList.appendChild(personElement);
+
+                    });
+
+                } catch (error) {
+
+                    console.error('加载人员列表错误:', error);
+
+                    personList.innerHTML = '<div class="no-persons">加载失败</div>';
+
+                }
+
+            }
+
+
+
+            // 设置置信度阈值
+
+            function updateThresholdValue(slider, valueElement) {
+
+                valueElement.textContent = `${slider.value}%`;
+
+            }
+
+
+
+            // 获取当前置信度阈值
+
+            async function getCurrentThreshold() {
+
+                try {
+
+                    const response = await fetch(`${API_BASE}/get_confidence_threshold`);
+
+                    const data = await response.json();
+
+
+
+                    if (data.threshold) {
+
+                        confidenceThreshold.value = data.threshold;
+
+                        uploadConfidenceThreshold.value = data.threshold;
+
+                        realtimeConfidenceThreshold.value = data.threshold;
+
+                        updateThresholdValue(confidenceThreshold, thresholdValue);
+
+                        updateThresholdValue(uploadConfidenceThreshold, uploadThresholdValue);
+
+                        updateThresholdValue(realtimeConfidenceThreshold, realtimeThresholdValue);
+
+                    }
+
+                } catch (error) {
+
+                    console.error('获取阈值失败:', error);
+
+                }
+
+            }
+
+
+
+            // 设置置信度阈值
+
+            async function setThreshold(threshold) {
+
+                try {
+
+                    const response = await fetch(`${API_BASE}/set_confidence_threshold`, {
+
+                        method: 'POST',
+
+                        headers: {
+
+                            'Content-Type': 'application/json',
+
+                        },
+
+                        body: JSON.stringify({
+
+                            threshold: parseInt(threshold)
+
+                        })
+
+                    });
+
+
+
+                    const data = await response.json();
+
+
+
+                    if (data.error) {
+
+                        showError('设置阈值失败: ' + data.error);
+
+                    } else {
+
+                        showSuccess('置信度阈值已设置为: ' + threshold + '%');
+
+                    }
+
+                } catch (error) {
+
+                    console.error('设置阈值请求错误:', error);
+
+                    showError('设置阈值失败: ' + error.message);
+
+                }
+
+            }
+
+
+
+            // 开始实时识别
+
+            async function startRealTimeRecognition() {
+                if (realTimeRecognitionRunning) return;
+
+                if (!realTimeStream) {
+                    const success = await initRealTimeCamera();
+                    if (!success) return;
+                }
+
+                realTimeRecognitionRunning = true;
+                setButtonLoading(startRealtimeBtn, true);
+                stopRealtimeBtn.disabled = false;
+
+                (async function recognitionLoop() {
+                    if (!realTimeRecognitionRunning) {
+                        setButtonLoading(startRealtimeBtn, false);
+                        stopRealtimeBtn.disabled = true;
+                        return;
+                    }
+
+                    const imageData = captureImage(realTimeVideo);
+                    await recognizeFace(imageData, realtimeConfidenceThreshold.value, true);
+
+                    if (realTimeRecognitionRunning) {
+                        setTimeout(recognitionLoop, 200); // 0.2 second interval
+                    }
+                })();
+            }
+
+
+
+            // 显示实时识别结果
+            function displayRealTimeResults(faces) {
+                realTimeOverlay.innerHTML = '';
+
+                if (!faces || faces.length === 0) return;
+
+                const videoWidth = realTimeVideo.videoWidth;
+                const videoHeight = realTimeVideo.videoHeight;
+                const displayWidth = realTimeVideo.clientWidth;
+                const displayHeight = realTimeVideo.clientHeight;
+
+                const scaleX = displayWidth / videoWidth;
+                const scaleY = displayHeight / videoHeight;
+
+                faces.forEach(face => {
+                    if (!face.location) return;
+
+                    const [x, y, w, h] = face.location;
+
+                    const box = document.createElement('div');
+                    box.className = 'face-box';
+                    box.style.left = `${x * scaleX}px`;
+                    box.style.top = `${y * scaleY}px`;
+                    box.style.width = `${w * scaleX}px`;
+                    box.style.height = `${h * scaleY}px`;
+
+                    // 根据置信度改变颜色
+                    let color = 'var(--success-color)';
+                    if (face.confidence < 60) {
+                        color = 'var(--warning-color)';
+                    }
+                    if (face.confidence < 40) {
+                        color = 'var(--danger-color)';
+                    }
+
+                    box.style.borderColor = color;
+
+                    const label = document.createElement('div');
+                    label.className = 'face-label';
+                    label.style.backgroundColor = color;
+                    label.textContent = `${face.name} (${Math.round(face.confidence)}%)`;
+
+                    box.appendChild(label);
+                    realTimeOverlay.appendChild(box);
+                });
+            }
+
+            // 停止实时识别
+
+            function stopRealTimeRecognition() {
+                realTimeRecognitionRunning = false;
+                realTimeOverlay.innerHTML = '';
+                setButtonLoading(startRealtimeBtn, false);
+                stopRealtimeBtn.disabled = true;
+            }
+
+
+
+            // 开始批量拍照
+
+            function startBatchCapture() {
+
+                const name = batchName.value.trim();
+
+                if (!name) {
+
+                    showError('请输入人员姓名');
+
+                    return;
+
+                }
+
+
+
+                if (!stream) {
+
+                    showError('请先初始化摄像头');
+
+                    return;
+
+                }
+
+
+
+                startBatchBtn.disabled = true;
+
+                stopBatchBtn.disabled = false;
+
+                batchImageData = [];
+
+                batchImages.innerHTML = '';
+
+
+
+                batchInterval = setInterval(() => {
+
+                    const imageData = captureImage(video);
+
+                    batchImageData.push(imageData);
+
+
+
+                    const imageElement = document.createElement('div');
+
+                    imageElement.className = 'batch-image';
+
+                    imageElement.innerHTML = `
+        
+                                <img src="${imageData}" alt="批量拍摄图片">
+        
+                                <button class="batch-image-remove" data-index="${batchImageData.length - 1}">×</button>
+        
+                            `;
+
+                    batchImages.appendChild(imageElement);
+
+
+
+                    if (batchImageData.length >= 1) {
+
+                        trainBatchBtn.disabled = false;
+
+                    }
+
+
+
+                    // 自动停止 after 10 images
+
+                    if (batchImageData.length >= 10) {
+
+                        stopBatchCapture();
+
+                    }
+
+                }, 2000); // 每2秒拍一张
+
+            }
+
+
+
+            // 停止批量拍照
+
+            function stopBatchCapture() {
+
+                if (batchInterval) {
+
+                    clearInterval(batchInterval);
+
+                    batchInterval = null;
+
+                }
+
+
+
+                startBatchBtn.disabled = false;
+
+                stopBatchBtn.disabled = true;
+
+            }
+
+
+
+            // 初始化事件监听
+
+            function initEventListeners() {
+
+                exitBtn.addEventListener('click', () => {
+                    if (window.pywebview && window.pywebview.api && window.pywebview.api.shutdown) {
+                        window.pywebview.api.shutdown();
+                    } else {
+                        console.error('pywebview API not available for exit button.');
+                        // Fallback for browsers
+                        fetch(`${API_BASE}/shutdown`, { method: 'POST' })
+                            .then(() => window.close())
+                            .catch(error => console.error('Shutdown request failed:', error));
+                    }
+                });
+
+                // Add Ctrl+C shortcut to close the application
+                document.addEventListener('keydown', function (event) {
+                    // Use `event.key` for modern browsers, check for both lower and upper case
+                    if (event.ctrlKey && (event.key === 'c' || event.key === 'C')) {
+                        event.preventDefault(); // Prevent default action (e.g., copying text)
+                        console.log('Ctrl+C pressed, initiating shutdown...');
+                        if (window.pywebview && window.pywebview.api && window.pywebview.api.shutdown) {
+                            window.pywebview.api.shutdown();
+                        } else {
+                            console.error('pywebview API not available for Ctrl+C shortcut.');
+                        }
+                    }
+                });
+
+                tabs.forEach(tab => {
+
+                    tab.addEventListener('click', () => {
+
+                        const tabId = tab.getAttribute('data-tab');
+
+
+
+                        tabs.forEach(t => t.classList.remove('active'));
+
+                        tabContents.forEach(tc => tc.classList.remove('active'));
+
+
+
+                        tab.classList.add('active');
+
+                        document.getElementById(`${tabId}-tab`).classList.add('active');
+
+
+
+                        // 初始化实时识别摄像头
+
+                        if (tabId === 'realtime' && !realTimeStream) {
+
+                            initRealTimeCamera();
+
+                        }
+
+                    });
+
+                });
+
+
+
+                // 捕获图像
+
+                captureBtn.addEventListener('click', () => {
+
+                    currentImageData = captureImage(video);
+
+                    resultImage.src = currentImageData;
+
+                    resultStatus.textContent = "图像已捕获";
+
+                });
+
+
+
+                // 识别面部
+
+                recognizeBtn.addEventListener('click', () => {
+
+                    if (!currentImageData) {
+
+                        showError('请先捕获图像');
+
+                        return;
+
+                    }
+
+                    recognizeFace(currentImageData, confidenceThreshold.value);
+
+                });
+
+
+
+                // 注册新面部按钮
+
+                registerBtn.addEventListener('click', () => {
+
+                    if (!currentImageData) {
+
+                        showError('请先捕获图像');
+
+                        return;
+
+                    }
+
+                    registerModal.style.display = 'flex';
+
+                });
+
+
+
+                // 注册模态框事件
+
+                cancelRegisterBtn.addEventListener('click', () => {
+
+                    registerModal.style.display = 'none';
+
+                });
+
+
+
+                confirmRegisterBtn.addEventListener('click', () => {
+
+                    const name = newPersonNameInput.value.trim();
+
+                    if (!name) {
+
+                        showError('请输入姓名');
+
+                        return;
+
+                    }
+
+                    registerModal.style.display = 'none';
+
+                    registerFace(currentImageData, name);
+
+                    newPersonNameInput.value = ''; // 清空输入框
+
+                });
+
+
+
+                registerModal.addEventListener('click', (e) => {
+
+                    if (e.target === registerModal) {
+
+                        registerModal.style.display = 'none';
+
+                    }
+
+                });
+
+
+
+                // 阈值控制
+
+                confidenceThreshold.addEventListener('input', () => {
+
+                    updateThresholdValue(confidenceThreshold, thresholdValue);
+
+                });
+
+
+
+                confidenceThreshold.addEventListener('change', () => {
+
+                    setThreshold(confidenceThreshold.value);
+
+                });
+
+
+
+                uploadConfidenceThreshold.addEventListener('input', () => {
+
+                    updateThresholdValue(uploadConfidenceThreshold, uploadThresholdValue);
+
+                });
+
+
+
+                uploadConfidenceThreshold.addEventListener('change', () => {
+
+                    setThreshold(uploadConfidenceThreshold.value);
+
+                });
+
+
+
+                realtimeConfidenceThreshold.addEventListener('input', () => {
+
+                    updateThresholdValue(realtimeConfidenceThreshold, realtimeThresholdValue);
+
+                });
+
+
+
+                realtimeConfidenceThreshold.addEventListener('change', () => {
+
+                    setThreshold(realtimeConfidenceThreshold.value);
+
+                });
+
+
+
+                // 上传区域点击
+
+                uploadArea.addEventListener('click', () => {
+
+                    fileInput.click();
+
+                });
+
+                // Drag and drop file upload
+                ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                    uploadArea.addEventListener(eventName, e => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                    }, false);
+                });
+
+                ['dragenter', 'dragover'].forEach(eventName => {
+                    uploadArea.addEventListener(eventName, () => {
+                        uploadArea.classList.add('highlight');
+                    }, false);
+                });
+
+                ['dragleave', 'drop'].forEach(eventName => {
+                    uploadArea.addEventListener(eventName, () => {
+                        uploadArea.classList.remove('highlight');
+                    }, false);
+                });
+
+                uploadArea.addEventListener('drop', e => {
+                    const dt = e.dataTransfer;
+                    const files = dt.files;
+
+                    if (files.length > 0) {
+                        const file = files[0];
+                        const reader = new FileReader();
+                        reader.onload = event => {
+                            currentImageData = event.target.result;
+                            resultImage.src = currentImageData;
+                            resultStatus.textContent = "图片已上传";
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                }, false);
+
+
+
+                // 文件选择
+
+                fileInput.addEventListener('change', (e) => {
+
+                    if (e.target.files.length > 0) {
+
+                        const file = e.target.files[0];
+
+                        const reader = new FileReader();
+
+
+
+                        reader.onload = (event) => {
+
+                            currentImageData = event.target.result;
+
+                            resultImage.src = currentImageData;
+
+                            resultStatus.textContent = "图片已上传";
+
+                        };
+
+
+
+                        reader.readAsDataURL(file);
+
+                    }
+
+                });
+
+
+
+                // 上传图片识别
+
+                uploadRecognizeBtn.addEventListener('click', () => {
+
+                    if (!currentImageData) {
+
+                        showError('请先上传图片');
+
+                        return;
+
+                    }
+
+                    recognizeFace(currentImageData, uploadConfidenceThreshold.value);
+
+                });
+
+
+
+                // 实时识别控制
+
+                startRealtimeBtn.addEventListener('click', startRealTimeRecognition);
+
+                stopRealtimeBtn.addEventListener('click', stopRealTimeRecognition);
+
+
+
+                // 批量训练控制
+
+                startBatchBtn.addEventListener('click', startBatchCapture);
+
+                stopBatchBtn.addEventListener('click', stopBatchCapture);
+
+
+
+                // 批量训练
+
+                trainBatchBtn.addEventListener('click', () => {
+
+                    const name = batchName.value.trim();
+
+                    if (!name) {
+
+                        showError('请输入人员姓名');
+
+                        return;
+
+                    }
+
+
+
+                    if (batchImageData.length === 0) {
+
+                        showError('请先拍摄一些图片');
+
+                        return;
+
+                    }
+
+
+
+                    trainBatch(batchImageData, name);
+
+                });
+
+
+
+                // 移除批量图片
+
+                batchImages.addEventListener('click', (e) => {
+
+                    if (e.target.classList.contains('batch-image-remove')) {
+
+                        const index = parseInt(e.target.getAttribute('data-index'));
+
+                        batchImageData.splice(index, 1);
+
+
+
+                        // 重新渲染
+
+                        batchImages.innerHTML = '';
+
+                        batchImageData.forEach((imgData, idx) => {
+
+                            const imageElement = document.createElement('div');
+
+                            imageElement.className = 'batch-image';
+
+                            imageElement.innerHTML = `
+        
+                                        <img src="${imgData}" alt="批量拍摄图片">
+        
+                                        <button class="batch-image-remove" data-index="${idx}">×</button>
+        
+                                    `;
+
+                            batchImages.appendChild(imageElement);
+
+                        });
+
+
+
+                        if (batchImageData.length === 0) {
+
+                            trainBatchBtn.disabled = true;
+
+                        }
+
+                    }
+
+                });
+
+            }
+
+
+
+            // 保存按钮原始文本
+
+            document.querySelectorAll('.btn').forEach(btn => {
+
+                btn.setAttribute('data-original-text', btn.textContent);
+
+            });
+
+
+
+            // 初始化应用
+
+            async function initApp() {
+
+                await initCamera();
+
+                initEventListeners();
+
+                await getCurrentThreshold();
+
+                await loadRegisteredPersons();
+
+
+
+                // 每隔30秒刷新一次人员列表
+
+                setInterval(loadRegisteredPersons, 30000);
+
+            }
+
+
+
+            // 启动应用
+
+            initApp();
+
+        });
+
+    </script>
+
+</body>
+
+</html>

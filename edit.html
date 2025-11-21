@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>人脸数据管理</title>
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #2980b9;
+            --success-color: #2ecc71;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+            --light-color: #ecf0f1;
+            --dark-color: #2c3e50;
+            --gray-color: #95a5a6;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .back-link {
+            color: white;
+            text-decoration: none;
+            display: inline-block;
+            margin-top: 10px;
+        }
+
+        .main-content {
+            padding: 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: var(--dark-color);
+            border-bottom: 2px solid var(--light-color);
+            padding-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .person-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .person-item {
+            background: var(--light-color);
+            border-radius: 8px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .person-name {
+            font-weight: 600;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        .person-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .btn {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--secondary-color);
+        }
+
+        .btn-warning {
+            background: var(--warning-color);
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background: #e67e22;
+        }
+
+        .btn-danger {
+            background: var(--danger-color);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+
+        .btn-sm {
+            padding: 5px 8px;
+            font-size: 12px;
+        }
+
+        .image-gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .image-item {
+            position: relative;
+            border-radius: 4px;
+            overflow: hidden;
+            height: 150px;
+        }
+
+        .image-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .image-actions {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            display: flex;
+            gap: 5px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            width: 400px;
+            max-width: 90%;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .alert {
+            padding: 12px 15px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, .3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: var(--gray-color);
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">人脸数据管理系统</div>
+            <p>管理已训练的人脸数据</p>
+            <a href="index.html" class="back-link">← 返回识别页面</a>
+        </header>
+
+        <div class="main-content">
+            <div class="alert alert-success" id="success-alert"></div>
+            <div class="alert alert-error" id="error-alert"></div>
+
+            <div class="card">
+                <h2 class="card-title">模型管理</h2>
+                <p style="margin-bottom: 15px; color: var(--gray-color);">
+                    点击下面的按钮将在后台重建人脸识别模型。这是一个非常耗时的操作，期间服务器性能会下降。请在服务器空闲时执行。</p>
+                <button class="btn btn-danger" id="trigger-training-btn">开始重建模型</button>
+                <div id="training-progress-container" style="display: none; margin-top: 15px;">
+                    <p id="training-status-text">正在开始...</p>
+                    <div style="background: #eee; border-radius: 4px; padding: 2px;">
+                        <div id="training-progress-bar"
+                            style="width: 0%; height: 20px; background: var(--primary-color); border-radius: 2px; text-align: center; color: white; line-height: 20px; transition: width 0.5s ease;">
+                            0%</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" id="person-list-card">
+                <h2 class="card-title">
+                    <span>已注册人员</span>
+                    <button class="btn btn-primary" id="refresh-btn">刷新列表</button>
+                </h2>
+
+                <div class="form-group" style="margin-bottom: 15px;">
+                    <input type="text" id="search-input" placeholder="按姓名模糊搜索..."
+                        style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px;">
+                </div>
+
+                <div id="persons-container">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">👥</div>
+                        <p>加载中...</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" id="person-details" style="display: none;">
+                <h2 class="card-title">
+                    <span id="details-title">人员详情</span>
+                    <button class="btn btn-primary" id="back-to-list">返回列表</button>
+                </h2>
+
+                <div class="person-info">
+                    <div class="form-group">
+                        <label for="person-name">姓名</label>
+                        <input type="text" id="person-name" placeholder="输入姓名" readonly>
+                    </div>
+
+                    <div class="person-actions">
+                        <button class="btn btn-primary" id="add-image-btn">上传新图像</button>
+                        <input type="file" id="add-image-input" accept="image/*" multiple style="display: none;">
+                        <button class="btn btn-warning" id="rename-btn">重命名</button>
+                        <button class="btn btn-danger" id="delete-person-btn">删除此人</button>
+                    </div>
+                </div>
+
+                <h3 style="margin: 20px 0 10px 0;">人脸图像</h3>
+                <div id="images-container" class="image-gallery">
+                    <!-- 图像将在这里动态加载 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 删除确认模态框 -->
+    <div class="modal" id="delete-modal">
+        <div class="modal-content">
+            <h3 class="modal-title">确认删除</h3>
+            <p id="delete-message">您确定要删除这个人员吗？此操作无法撤销。</p>
+            <div class="modal-actions">
+                <button class="btn" id="cancel-delete">取消</button>
+                <button class="btn btn-danger" id="confirm-delete">确认删除</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 重命名模态框 -->
+    <div class="modal" id="rename-modal">
+        <div class="modal-content">
+            <h3 class="modal-title">重命名人员</h3>
+            <div class="form-group">
+                <label for="new-person-name">新姓名</label>
+                <input type="text" id="new-person-name" placeholder="输入新姓名">
+            </div>
+            <div class="modal-actions">
+                <button class="btn" id="cancel-rename">取消</button>
+                <button class="btn btn-primary" id="confirm-rename">确认重命名</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // API Configuration
+            const API_BASE = 'http://127.0.0.1:5000';
+
+            // DOM元素引用
+            const personsContainer = document.getElementById('persons-container');
+            const personDetails = document.getElementById('person-details');
+            const detailsTitle = document.getElementById('details-title');
+            const personNameInput = document.getElementById('person-name');
+            const imagesContainer = document.getElementById('images-container');
+            const refreshBtn = document.getElementById('refresh-btn');
+            const backToListBtn = document.getElementById('back-to-list');
+            const renameBtn = document.getElementById('rename-btn');
+            const deletePersonBtn = document.getElementById('delete-person-btn');
+            const addImageBtn = document.getElementById('add-image-btn');
+            const addImageInput = document.getElementById('add-image-input');
+            const successAlert = document.getElementById('success-alert');
+            const errorAlert = document.getElementById('error-alert');
+            const deleteModal = document.getElementById('delete-modal');
+            const deleteMessage = document.getElementById('delete-message');
+            const cancelDeleteBtn = document.getElementById('cancel-delete');
+            const confirmDeleteBtn = document.getElementById('confirm-delete');
+            const renameModal = document.getElementById('rename-modal');
+            const newPersonNameInput = document.getElementById('new-person-name');
+            const cancelRenameBtn = document.getElementById('cancel-rename');
+            const confirmRenameBtn = document.getElementById('confirm-rename');
+            const triggerTrainingBtn = document.getElementById('trigger-training-btn');
+            const searchInput = document.getElementById('search-input');
+            const trainingProgressContainer = document.getElementById('training-progress-container');
+            const trainingProgressBar = document.getElementById('training-progress-bar');
+            const trainingStatusText = document.getElementById('training-status-text');
+
+            let currentPerson = null;
+
+            // --- WebSocket Setup ---
+            const socket = io();
+
+            socket.on('connect', function () {
+                console.log('WebSocket Connected!');
+            });
+
+            socket.on('training_progress', function (data) {
+                trainingProgressContainer.style.display = 'block';
+                const progress = data.progress || 0;
+                const message = data.message || '';
+                trainingProgressBar.style.width = progress + '%';
+                trainingProgressBar.textContent = progress + '%';
+                trainingStatusText.textContent = message;
+                setButtonLoading(triggerTrainingBtn, true);
+            });
+
+            socket.on('training_finished', function (data) {
+                showSuccess(data.message || '模型重建完成！正在刷新内存...');
+
+                // Automatically reload the embeddings in the server's memory
+                fetch(`${API_BASE}/reload_embeddings`, { method: 'POST' })
+                    .then(res => res.json())
+                    .then(result => {
+                        if (result.success) {
+                            showSuccess(result.message);
+                        } else {
+                            showError(result.error);
+                        }
+                    })
+                    .catch(err => showError('刷新模型请求失败: ' + err.message))
+                    .finally(() => {
+                        setTimeout(() => {
+                            trainingProgressContainer.style.display = 'none';
+                            setButtonLoading(triggerTrainingBtn, false);
+                        }, 2000);
+                    });
+            });
+
+            socket.on('training_error', function (data) {
+                showError(data.message || '模型重建失败。');
+                trainingProgressContainer.style.display = 'none';
+                setButtonLoading(triggerTrainingBtn, false);
+            });
+
+            // --- End WebSocket Setup ---
+
+            // 显示成功消息
+            function showSuccess(message) {
+                successAlert.textContent = message;
+                successAlert.style.display = 'block';
+                errorAlert.style.display = 'none';
+
+                setTimeout(() => {
+                    successAlert.style.display = 'none';
+                }, 3000);
+            }
+
+            // 显示错误消息
+            function showError(message) {
+                errorAlert.textContent = message;
+                errorAlert.style.display = 'block';
+                successAlert.style.display = 'none';
+
+                setTimeout(() => {
+                    errorAlert.style.display = 'none';
+                }, 5000);
+            }
+
+            // 设置按钮加载状态
+            function setButtonLoading(button, isLoading) {
+                if (isLoading) {
+                    button.disabled = true;
+                    button.innerHTML = '<span class="loading"></span> 处理中...';
+                } else {
+                    button.disabled = false;
+                    button.innerHTML = button.getAttribute('data-original-text') || button.textContent;
+                }
+            }
+
+            // 筛选人员列表
+            function filterPersons() {
+                const searchTerm = searchInput.value.toLowerCase();
+                const personItems = personsContainer.querySelectorAll('.person-item');
+
+                personItems.forEach(item => {
+                    const personName = item.querySelector('.person-name').textContent.toLowerCase();
+                    if (personName.includes(searchTerm)) {
+                        item.style.display = 'flex';
+                    } else {
+                        item.style.display = 'none';
+                    }
+                });
+            }
+
+            // 触发后台训练
+            async function triggerTraining() {
+                if (!confirm('您确定要开始重建模型吗？这是一个耗时的后台操作，请在服务器空闲时执行。')) {
+                    return;
+                }
+
+                setButtonLoading(triggerTrainingBtn, true);
+                trainingProgressContainer.style.display = 'block';
+                trainingProgressBar.style.width = '0%';
+                trainingProgressBar.textContent = '0%';
+                trainingStatusText.textContent = '正在发送请求...';
+
+                try {
+                    const response = await fetch(`${API_BASE}/trigger_training`, {
+                        method: 'POST'
+                    });
+                    const data = await response.json();
+
+                    if (data.error) {
+                        showError('启动训练失败: ' + data.error);
+                        setButtonLoading(triggerTrainingBtn, false);
+                        trainingProgressContainer.style.display = 'none';
+                    } else {
+                        showSuccess(data.message);
+                    }
+                } catch (error) {
+                    console.error('触发训练错误:', error);
+                    showError('触发训练请求失败: ' + error.message);
+                    setButtonLoading(triggerTrainingBtn, false);
+                    trainingProgressContainer.style.display = 'none';
+                }
+            }
+
+            // 加载人员列表
+            async function loadPersons() {
+                personsContainer.innerHTML = '<div class="empty-state"><div class="empty-state-icon">👥</div><p>加载中...</p></div>';
+
+                try {
+                    const response = await fetch(`${API_BASE}/list_persons`);
+                    const data = await response.json();
+
+                    if (data.error) {
+                        showError('加载人员列表失败: ' + data.error);
+                        personsContainer.innerHTML = '<div class="empty-state"><div class="empty-state-icon">❌</div><p>加载失败</p></div>';
+                        return;
+                    }
+
+                    if (data.persons.length === 0) {
+                        personsContainer.innerHTML = '<div class="empty-state"><div class="empty-state-icon">👥</div><p>暂无注册人员</p></div>';
+                        return;
+                    }
+
+                    personsContainer.innerHTML = '';
+
+                    data.persons.forEach(person => {
+                        const personElement = document.createElement('div');
+                        personElement.className = 'person-item';
+                        personElement.innerHTML = `
+                            <div class="person-name">${person}</div>
+                            <div class="person-actions">
+                                <button class="btn btn-primary btn-sm view-person" data-name="${person}">查看详情</button>
+                                <button class="btn btn-warning btn-sm rename-person" data-name="${person}">重命名</button>
+                                <button class="btn btn-danger btn-sm delete-person" data-name="${person}">删除</button>
+                            </div>
+                        `;
+                        personsContainer.appendChild(personElement);
+                    });
+
+                    // 添加事件监听器
+                    document.querySelectorAll('.view-person').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            const personName = btn.getAttribute('data-name');
+                            viewPersonDetails(personName);
+                        });
+                    });
+
+                    document.querySelectorAll('.rename-person').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            const personName = btn.getAttribute('data-name');
+                            openRenameModal(personName);
+                        });
+                    });
+
+                    document.querySelectorAll('.delete-person').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            const personName = btn.getAttribute('data-name');
+                            openDeleteModal(personName);
+                        });
+                    });
+
+                } catch (error) {
+                    console.error('加载人员列表错误:', error);
+                    showError('加载人员列表失败: ' + error.message);
+                    personsContainer.innerHTML = '<div class="empty-state"><div class="empty-state-icon">❌</div><p>加载失败</p></div>';
+                }
+            }
+
+            // 查看人员详情
+            async function viewPersonDetails(personName) {
+                currentPerson = personName;
+                detailsTitle.textContent = `人员详情 - ${personName}`;
+                personNameInput.value = personName;
+
+                // 显示详情面板，隐藏列表
+                document.getElementById('person-list-card').style.display = 'none';
+                personDetails.style.display = 'block';
+
+                // 加载人员图像
+                await loadPersonImages(personName);
+            }
+
+            // 加载人员图像
+            async function loadPersonImages(personName) {
+                imagesContainer.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🖼️</div><p>加载中...</p></div>';
+
+                try {
+                    const response = await fetch(`${API_BASE}/get_person_images?name=${encodeURIComponent(personName)}`);
+                    const data = await response.json();
+
+                    if (data.error) {
+                        showError('加载图像失败: ' + data.error);
+                        imagesContainer.innerHTML = '<div class="empty-state"><div class="empty-state-icon">❌</div><p>加载失败</p></div>';
+                        return;
+                    }
+
+                    if (data.images.length === 0) {
+                        imagesContainer.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🖼️</div><p>暂无图像</p></div>';
+                        return;
+                    }
+
+                    imagesContainer.innerHTML = '';
+
+                    data.images.forEach(image => {
+                        const imageElement = document.createElement('div');
+                        imageElement.className = 'image-item';
+                        imageElement.innerHTML = `
+                            <img src="${image.data}" alt="${image.name}">
+                            <div class="image-actions">
+                                <button class="btn btn-danger btn-sm delete-image" data-person="${personName}" data-image="${image.name}">删除</button>
+                            </div>
+                        `;
+                        imagesContainer.appendChild(imageElement);
+                    });
+
+                    // 添加删除图像事件监听器
+                    document.querySelectorAll('.delete-image').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            const personName = btn.getAttribute('data-person');
+                            const imageName = btn.getAttribute('data-image');
+                            deleteImage(personName, imageName);
+                        });
+                    });
+
+                } catch (error) {
+                    console.error('加载图像错误:', error);
+                    showError('加载图像失败: ' + error.message);
+                    imagesContainer.innerHTML = '<div class="empty-state"><div class="empty-state-icon">❌</div><p>加载失败</p></div>';
+                }
+            }
+
+            // 上传新图像
+            async function uploadImages(personName, files) {
+                setButtonLoading(addImageBtn, true);
+
+                const readFileAsBase64 = (file) => {
+                    return new Promise((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onload = () => resolve(reader.result);
+                        reader.onerror = (error) => reject(error);
+                        reader.readAsDataURL(file);
+                    });
+                };
+
+                try {
+                    const imagePromises = Array.from(files).map(readFileAsBase64);
+                    const base64Images = await Promise.all(imagePromises);
+
+                    const formData = new FormData();
+                    formData.append('name', personName);
+                    base64Images.forEach(imageData => {
+                        formData.append('image_data_list[]', imageData);
+                    });
+
+                    const response = await fetch(`${API_BASE}/update_db_batch`, {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const data = await response.json();
+
+                    if (data.error || data.success === false) {
+                        showError(`上传失败: ${data.message || data.error}`);
+                    } else {
+                        showSuccess(`成功上传 ${data.success_count} 张新图像。`);
+                        await loadPersonImages(personName); // 重新加载图像
+                    }
+                } catch (error) {
+                    console.error('上传图像错误:', error);
+                    showError('上传图像失败: ' + error.message);
+                } finally {
+                    setButtonLoading(addImageBtn, false);
+                    addImageInput.value = ''; // 重置文件输入
+                }
+            }
+
+            // 删除图像
+            async function deleteImage(personName, imageName) {
+                if (!confirm(`确定要删除图像 ${imageName} 吗？`)) {
+                    return;
+                }
+
+                try {
+                    const response = await fetch(`${API_BASE}/delete_image`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            person_name: personName,
+                            image_name: imageName
+                        })
+                    });
+
+                    const data = await response.json();
+
+                    if (data.error) {
+                        showError('删除图像失败: ' + data.error);
+                    } else {
+                        showSuccess('图像删除成功');
+                        // 重新加载图像
+                        await loadPersonImages(personName);
+                    }
+                } catch (error) {
+                    console.error('删除图像错误:', error);
+                    showError('删除图像失败: ' + error.message);
+                }
+            }
+
+            // 打开删除确认模态框
+            function openDeleteModal(personName) {
+                currentPerson = personName;
+                deleteMessage.textContent = `您确定要删除 "${personName}" 吗？此操作无法撤销。`;
+                deleteModal.style.display = 'flex';
+            }
+
+            // 打开重命名模态框
+            function openRenameModal(personName) {
+                currentPerson = personName;
+                newPersonNameInput.value = personName;
+                renameModal.style.display = 'flex';
+            }
+
+            // 删除人员
+            async function deletePerson(personName) {
+                setButtonLoading(confirmDeleteBtn, true);
+
+                try {
+                    const response = await fetch(`${API_BASE}/delete_person`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            name: personName
+                        })
+                    });
+
+                    const data = await response.json();
+
+                    if (data.error) {
+                        showError('删除人员失败: ' + data.error);
+                    } else {
+                        showSuccess('人员删除成功');
+                        deleteModal.style.display = 'none';
+
+                        // 如果当前正在查看被删除的人员，返回列表
+                        if (personDetails.style.display === 'block' && currentPerson === personName) {
+                            backToList();
+                        }
+
+                        // 重新加载人员列表
+                        await loadPersons();
+                    }
+                } catch (error) {
+                    console.error('删除人员错误:', error);
+                    showError('删除人员失败: ' + error.message);
+                } finally {
+                    setButtonLoading(confirmDeleteBtn, false);
+                }
+            }
+
+            // 重命名人员
+            async function renamePerson(oldName, newName) {
+                if (oldName === newName) {
+                    showError('新姓名必须与旧姓名不同');
+                    return;
+                }
+
+                setButtonLoading(confirmRenameBtn, true);
+
+                try {
+                    const response = await fetch(`${API_BASE}/rename_person`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            old_name: oldName,
+                            new_name: newName
+                        })
+                    });
+
+                    const data = await response.json();
+
+                    if (data.error) {
+                        showError('重命名失败: ' + data.error);
+                    } else {
+                        showSuccess('重命名成功');
+                        renameModal.style.display = 'none';
+
+                        // 如果当前正在查看被重命名的人员，更新显示
+                        if (personDetails.style.display === 'block' && currentPerson === oldName) {
+                            currentPerson = newName;
+                            detailsTitle.textContent = `人员详情 - ${newName}`;
+                            personNameInput.value = newName;
+                        }
+
+                        // 重新加载人员列表
+                        await loadPersons();
+                    }
+                } catch (error) {
+                    console.error('重命名错误:', error);
+                    showError('重命名失败: ' + error.message);
+                } finally {
+                    setButtonLoading(confirmRenameBtn, false);
+                }
+            }
+
+            // 返回到列表
+            function backToList() {
+                personDetails.style.display = 'none';
+                document.getElementById('person-list-card').style.display = 'block';
+                currentPerson = null;
+            }
+
+            // 初始化事件监听器
+            function initEventListeners() {
+                // 刷新列表按钮
+                refreshBtn.addEventListener('click', loadPersons);
+
+                // 搜索框
+                searchInput.addEventListener('input', filterPersons);
+
+                // 重建模型按钮
+                triggerTrainingBtn.addEventListener('click', triggerTraining);
+
+                // 返回列表按钮
+                backToListBtn.addEventListener('click', backToList);
+
+                // 重命名按钮
+                renameBtn.addEventListener('click', () => {
+                    if (currentPerson) {
+                        openRenameModal(currentPerson);
+                    }
+                });
+
+                // 删除人员按钮
+                deletePersonBtn.addEventListener('click', () => {
+                    if (currentPerson) {
+                        openDeleteModal(currentPerson);
+                    }
+                });
+
+                // 上传新图像按钮
+                addImageBtn.addEventListener('click', () => addImageInput.click());
+                addImageInput.addEventListener('change', (e) => {
+                    if (e.target.files.length > 0 && currentPerson) {
+                        uploadImages(currentPerson, e.target.files);
+                    }
+                });
+
+                // 删除模态框按钮
+                cancelDeleteBtn.addEventListener('click', () => {
+                    deleteModal.style.display = 'none';
+                });
+
+                confirmDeleteBtn.addEventListener('click', () => {
+                    if (currentPerson) {
+                        deletePerson(currentPerson);
+                    }
+                });
+
+                // 重命名模态框按钮
+                cancelRenameBtn.addEventListener('click', () => {
+                    renameModal.style.display = 'none';
+                });
+
+                confirmRenameBtn.addEventListener('click', () => {
+                    if (currentPerson) {
+                        const newName = newPersonNameInput.value.trim();
+                        if (newName) {
+                            renamePerson(currentPerson, newName);
+                        } else {
+                            showError('请输入新姓名');
+                        }
+                    }
+                });
+
+                // 点击模态框外部关闭
+                deleteModal.addEventListener('click', (e) => {
+                    if (e.target === deleteModal) {
+                        deleteModal.style.display = 'none';
+                    }
+                });
+
+                renameModal.addEventListener('click', (e) => {
+                    if (e.target === renameModal) {
+                        renameModal.style.display = 'none';
+                    }
+                });
+            }
+
+            // 保存按钮原始文本
+            document.querySelectorAll('.btn').forEach(btn => {
+                btn.setAttribute('data-original-text', btn.textContent);
+            });
+
+            // 初始化应用
+            async function initApp() {
+                initEventListeners();
+                await loadPersons();
+            }
+
+            // 启动应用
+            initApp();
+        });
+    </script>
+</body>
+
+</html>

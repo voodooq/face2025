@@ -1,0 +1,20 @@
+# Training data
+known_faces/
+known_faces - 副本/
+deepface_db/
+
+# Build artifacts
+dist/
+build/
+*.spec
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Logs
+*.log
+
+# Environment
+.env
+venv/
